@@ -38,7 +38,7 @@ async def async_setup_entry(
 class KgmLinkClimate(KgmLinkEntity, ClimateEntity):
     _attr_translation_key = "climate"
     _attr_assumed_state = True
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_target_temperature_step = HVAC_TEMP_STEP
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT_COOL]
     _attr_supported_features = (
@@ -61,7 +61,7 @@ class KgmLinkClimate(KgmLinkEntity, ClimateEntity):
         return self.coordinator.max_temp
 
     @property
-    def target_temperature(self) -> float:
+    def native_target_temperature(self) -> float:
         return self.coordinator.climate_settings.temperature
 
     @property

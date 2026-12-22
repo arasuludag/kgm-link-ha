@@ -56,6 +56,234 @@
       },
       "last_updated": {
         "name": "Last updated"
+      },
+      "average_consumption": {
+        "name": "Average consumption"
+      },
+      "average_trip_distance": {
+        "name": "Average trip distance"
+      },
+      "last_trip_distance": {
+        "name": "Last trip distance"
+      },
+      "last_trip_speed": {
+        "name": "Last trip average speed"
+      },
+      "charge_type": {
+        "name": "Charge type",
+        "state": {
+          "none": "None",
+          "ac": "AC",
+          "dc": "DC",
+          "unknown": "Unknown"
+        }
+      },
+      "plug_type": {
+        "name": "Plug type",
+        "state": {
+          "none": "None",
+          "ac": "AC",
+          "dc": "DC",
+          "unknown": "Unknown"
+        }
+      },
+      "battery_residual_quantity": {
+        "name": "Battery residual quantity"
+      },
+      "fuel": {
+        "name": "Fuel"
+      },
+      "status_checked": {
+        "name": "Status checked"
+      },
+      "telematics_login": {
+        "name": "Telematics last login"
+      },
+      "control_unit_restart": {
+        "name": "Control unit last restart"
+      },
+      "dealer": {
+        "name": "Dealer"
+      },
+      "distributor": {
+        "name": "Distributor"
+      },
+      "vehicle_state": {
+        "name": "Vehicle state"
+      },
+      "last_wake": {
+        "name": "Last wake reading"
+      },
+      "wake_result_code": {
+        "name": "Wake result code"
+      },
+      "tailgate_code": {
+        "name": "Tailgate code"
+      },
+      "model_code": {
+        "name": "Model code"
+      },
+      "model_name": {
+        "name": "Model"
+      },
+      "trim": {
+        "name": "Trim"
+      },
+      "colour": {
+        "name": "Colour"
+      },
+      "colour_code": {
+        "name": "Colour code"
+      },
+      "transmission": {
+        "name": "Transmission"
+      },
+      "transmission_code": {
+        "name": "Transmission code"
+      },
+      "drive_type": {
+        "name": "Drive type"
+      },
+      "engine_type": {
+        "name": "Engine type"
+      },
+      "engine_code": {
+        "name": "Engine code"
+      },
+      "engine_displacement_code": {
+        "name": "Engine displacement code"
+      },
+      "engine_fuel_code": {
+        "name": "Engine fuel code"
+      },
+      "turbo_code": {
+        "name": "Turbo code"
+      },
+      "sunroof_code": {
+        "name": "Sunroof code"
+      },
+      "seat_heating_code": {
+        "name": "Seat heating code"
+      },
+      "seat_ventilation_code": {
+        "name": "Seat ventilation code"
+      },
+      "vc_package_code": {
+        "name": "VC package code"
+      },
+      "consumption_unit": {
+        "name": "Consumption unit"
+      },
+      "speed_unit": {
+        "name": "Speed unit"
+      },
+      "distance_unit": {
+        "name": "Distance unit"
+      },
+      "monthly_closing_day": {
+        "name": "Monthly closing day"
+      },
+      "account_linked": {
+        "name": "Linked to account"
+      },
+      "activated": {
+        "name": "Activated"
+      },
+      "seat_driver_features": {
+        "name": "Driver seat features",
+        "state": {
+          "none": "None",
+          "heater": "Heater",
+          "ventilation": "Ventilation",
+          "heater_and_ventilation": "Heater and ventilation",
+          "unknown": "Unknown"
+        }
+      },
+      "seat_passenger_features": {
+        "name": "Passenger seat features",
+        "state": {
+          "none": "None",
+          "heater": "Heater",
+          "ventilation": "Ventilation",
+          "heater_and_ventilation": "Heater and ventilation",
+          "unknown": "Unknown"
+        }
+      },
+      "seat_second_left_features": {
+        "name": "Second row left seat features",
+        "state": {
+          "none": "None",
+          "heater": "Heater",
+          "ventilation": "Ventilation",
+          "heater_and_ventilation": "Heater and ventilation",
+          "unknown": "Unknown"
+        }
+      },
+      "seat_second_right_features": {
+        "name": "Second row right seat features",
+        "state": {
+          "none": "None",
+          "heater": "Heater",
+          "ventilation": "Ventilation",
+          "heater_and_ventilation": "Heater and ventilation",
+          "unknown": "Unknown"
+        }
+      },
+      "seat_third_left_features": {
+        "name": "Third row left seat features",
+        "state": {
+          "none": "None",
+          "heater": "Heater",
+          "ventilation": "Ventilation",
+          "heater_and_ventilation": "Heater and ventilation",
+          "unknown": "Unknown"
+        }
+      },
+      "seat_third_right_features": {
+        "name": "Third row right seat features",
+        "state": {
+          "none": "None",
+          "heater": "Heater",
+          "ventilation": "Ventilation",
+          "heater_and_ventilation": "Heater and ventilation",
+          "unknown": "Unknown"
+        }
+      },
+      "subscription_status": {
+        "name": "Subscription status"
+      },
+      "subscribed": {
+        "name": "Subscribed"
+      },
+      "registered": {
+        "name": "Registered"
+      },
+      "activation_code": {
+        "name": "Activation code"
+      },
+      "digital_key_code": {
+        "name": "Digital key code"
+      },
+      "remote_features": {
+        "name": "Remote features"
+      },
+      "unread_remote_history": {
+        "name": "Unread remote history"
+      },
+      "schedule_type": {
+        "name": "Charge schedule type"
+      },
+      "schedule_start": {
+        "name": "Charge schedule start"
+      },
+      "schedule_finish": {
+        "name": "Charge schedule finish"
+      },
+      "schedule_days": {
+        "name": "Charge schedule days"
+      },
+      "login_reason_code": {
+        "name": "Login reason code"
       }
     },
     "device_tracker": {
@@ -78,6 +306,9 @@
       },
       "lights_off": {
         "name": "Lights off"
+      },
+      "read_schedule": {
+        "name": "Read charge schedule"
       }
     },
     "binary_sensor": {
@@ -107,6 +338,54 @@
       },
       "headlamps": {
         "name": "Headlamps"
+      },
+      "door_lock_passenger": {
+        "name": "Passenger door lock"
+      },
+      "door_lock_rear": {
+        "name": "Rear door locks"
+      },
+      "charge_cable": {
+        "name": "Charge cable"
+      },
+      "range_valid": {
+        "name": "Range valid"
+      },
+      "location_consent": {
+        "name": "Location consent"
+      },
+      "smart_key": {
+        "name": "Smart key"
+      },
+      "remote_control": {
+        "name": "Remote control supported"
+      },
+      "digital_key": {
+        "name": "Digital key supported"
+      },
+      "digital_key_applied": {
+        "name": "Digital key applied"
+      },
+      "digital_key_nfc": {
+        "name": "Digital key NFC"
+      },
+      "digital_key_bluetooth": {
+        "name": "Digital key Bluetooth"
+      },
+      "account_is_owner": {
+        "name": "Account is owner"
+      },
+      "link_available": {
+        "name": "Link available"
+      },
+      "link_in_use": {
+        "name": "Link in use"
+      },
+      "password_change_required": {
+        "name": "Password change required"
+      },
+      "account_locked": {
+        "name": "Account locked"
       }
     },
     "lock": {
@@ -207,6 +486,14 @@
           "cool_medium": "Cool medium",
           "cool_high": "Cool high"
         }
+      }
+    },
+    "image": {
+      "picture": {
+        "name": "Picture"
+      },
+      "picture_top": {
+        "name": "Picture from above"
       }
     }
   }

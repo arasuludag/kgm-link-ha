@@ -32,7 +32,13 @@ def _match(desc: Any, true_words: tuple[str, ...], false_words: tuple[str, ...])
 
 def is_locked(status: dict[str, Any], field: str) -> bool | None:
     """True if `field` (e.g. "drvtDoorStat") reports a locked door."""
-    return _match(status.get(f"{field}Desc"), _LOCKED, _UNLOCKED)
+    desc = status.get(f"{field}Desc")
+    locked = _match(desc, _LOCKED, _UNLOCKED)
+    if locked is None and desc and status.get(field) == 0:
+        # The passenger door's text is only ever its own label ("Passenger Door Lock
+        # Status"). Code 0 came with "Locked" on the other doors, so that much is known.
+        return True
+    return locked
 
 
 def is_open(status: dict[str, Any], field: str) -> bool | None:

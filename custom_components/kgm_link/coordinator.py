@@ -15,13 +15,17 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
+
+from aiohttp import ClientError
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .api import KgmLinkApiError, KgmLinkAuthError, KgmLinkClient, KgmLinkPinError
 from .const import (
@@ -31,6 +35,7 @@ from .const import (
     DEFAULT_HVAC_TEMP_MAX,
     DEFAULT_HVAC_TEMP_MIN,
     DEFAULT_SCAN_INTERVAL,
+    DETAIL_INTERVAL,
     DOMAIN,
     F_HVAC_TEMP_MAX,
     F_HVAC_TEMP_MIN,
@@ -41,6 +46,7 @@ from .const import (
     F_VIN,
     SEAT_FIELDS,
 )
+from .fields import ACCOUNT, DETAIL, FEATURES, HISTORY, SCHEDULE, STATUS, VEHICLE, adopt_wake
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -77,6 +83,10 @@ class KgmLinkCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.vehicle = vehicle
         self.vehicle_id: int = vehicle[F_VEHL_ID]
         self.detail: dict[str, Any] = {}
+        self.features: dict[str, Any] = {}
+        self.history: dict[str, Any] = {}
+        self.schedule: dict[str, Any] = {}
+        self._detail_read: datetime | None = None
         self.climate_settings = ClimateSettings()
         self._location: dict[str, Any] | None = None
         # Door/lock/hood states exist only in the wake payload, so they must survive
@@ -114,12 +124,51 @@ class KgmLinkCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def max_temp(self) -> float:
         return float(self.detail.get(F_HVAC_TEMP_MAX) or DEFAULT_HVAC_TEMP_MAX)
 
-    async def async_load_detail(self) -> None:
-        """Read the static vehicle detail once, for the HVAC bounds."""
-        try:
-            self.detail = await self.client.async_get_vehicle_detail(self.vehicle_id)
-        except KgmLinkApiError as err:
-            _LOGGER.debug("Vehicle detail unavailable (%s); using default HVAC bounds", err)
+    def source(self, name: str) -> dict[str, Any]:
+        """The latest response behind a `fields.Field`."""
+        return {
+            STATUS: self.data,
+            DETAIL: self.detail,
+            VEHICLE: self.vehicle,
+            FEATURES: self.features,
+            HISTORY: self.history,
+            SCHEDULE: self.schedule,
+            ACCOUNT: self.client.account,
+        }[name] or {}
+
+    async def _async_refresh_detail(self) -> None:
+        """Re-read what rarely changes, now and then. All free: no PIN, no wake.
+
+        Nothing here is worth failing a status update over, so each read keeps its
+        previous answer when it goes wrong.
+        """
+        now = dt_util.utcnow()
+        # Without a detail there is nothing to keep, so try again at the next poll.
+        if self.detail and self._detail_read and now - self._detail_read < DETAIL_INTERVAL:
+            return
+        self._detail_read = now
+
+        async def attempt(name: str, read: Awaitable[Any], keep: Any) -> Any:
+            try:
+                return await read
+            except (KgmLinkApiError, KgmLinkAuthError, ClientError, TimeoutError) as err:
+                _LOGGER.debug("%s unavailable: %s", name, err)
+                return keep
+
+        client, vehicle_id = self.client, self.vehicle_id
+        self.detail = await attempt(
+            "Vehicle detail", client.async_get_vehicle_detail(vehicle_id), self.detail
+        )
+        self.features = await attempt(
+            "Remote features", client.async_get_remote_features(vehicle_id), self.features
+        )
+        self.history = await attempt(
+            "Remote history", client.async_get_history_count(vehicle_id), self.history
+        )
+        vehicles = await attempt("Vehicle list", client.async_get_vehicles(), [])
+        self.vehicle = next(
+            (v for v in vehicles if v.get(F_VEHL_ID) == vehicle_id), self.vehicle
+        )
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Free cached read (SoC/range/charging). Keeps wake-only state and location."""
@@ -129,6 +178,7 @@ class KgmLinkCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise ConfigEntryAuthFailed(str(err)) from err
         except KgmLinkApiError as err:
             raise UpdateFailed(str(err)) from err
+        await self._async_refresh_detail()
         return {**self._wake, **cached, "location": self._location}
 
     async def async_locate(self) -> None:
@@ -138,10 +188,18 @@ class KgmLinkCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_wake_refresh(self) -> None:
         """On-demand: wake the car for fresh door/lock + SoC. Needs the PIN."""
-        self._wake = await self.client.async_refresh_status(self.vehicle_id)
+        self._wake = adopt_wake(await self.client.async_refresh_status(self.vehicle_id))
         self.async_set_updated_data(
             {**(self.data or {}), **self._wake, "location": self._location}
         )
+
+    async def async_read_schedule(self) -> None:
+        """On-demand: ask the car for its charge schedule. Needs the PIN."""
+        try:
+            self.schedule = await self.client.async_read_charge_schedule(self.vehicle_id)
+        except KgmLinkApiError as err:
+            raise HomeAssistantError(f"KGM Link charge schedule failed: {err}") from err
+        self.async_update_listeners()
 
     async def async_command(
         self,

@@ -17,14 +17,40 @@ API. Multi-vehicle accounts are supported — one HA device per car.
 | Entity | Source | Cost |
 |---|---|---|
 | Battery %, range, odometer, charging status, time-to-full, time-to-80%, last updated | cached poll | free |
-| Charging (binary sensor) | cached poll | free |
-| Doors, tailgate, hood, sunroof, headlamps (binary sensors) | wake only | wakes the car |
+| Charging, **charge cable** (binary sensors) | cached poll | free |
+| Average consumption, average trip distance, last trip distance and speed | cached poll | free |
+| Charge type and plug type (AC / DC) | cached poll | free |
+| Pictures of your car in its own colour | on first view | free |
+| Everything else the API knows: model, equipment, seats, dates, subscription, digital key, account flags (diagnostic entities) | every 6 hours | free |
+| Doors, door locks, tailgate, hood, sunroof, headlamps (binary sensors), vehicle state, last wake reading | wake only | wakes the car |
+| Charge schedule: type, start, finish, days | **Read charge schedule** button | asks the car, needs the PIN |
 | Location (device tracker) | on demand | wakes the car |
 
 The regular 15-minute poll uses the same cached endpoint the app reads when you open it:
 no PIN, no wake, no drain on the 12 V battery. Door and lamp states are not in that
 payload, so they stay *unknown* until you press **Refresh (wake car)** and then hold
-that value until the next wake. They are not live.
+that value until the next wake. They are not live; **Last wake reading** says how old they
+are.
+
+### Every field, accounted for
+
+[`fields.py`](custom_components/kgm_link/fields.py) lists every field the API returns: which
+entity shows it, or why it is left out (tokens, internal ids, names of account holders,
+duplicates). A test compares that list with the field names seen on the wire.
+
+The API is undocumented, so some meanings are worked out rather than confirmed:
+
+- **Average consumption** (`avgRof`) is the car's own figure, in whole numbers. It agrees
+  with the range the car shows, not necessarily with what the battery really used.
+- **Average trip distance** (`avgTrvgDist`), **Monthly closing day** (`scdlClsDay`), and
+  **Remote control supported** (`dstnYn`) are named after the field name.
+- **Battery residual quantity** (`btrRsqt`) has an unknown unit and did not follow the
+  battery % while charging.
+- *Code* sensors show the raw value, because nothing says what the codes mean.
+
+Settings → Devices & Services → KGM Link → ⋮ → **Download diagnostics** gives the raw
+responses with personal data removed. Please attach it when reporting a field on another
+model.
 
 ### Controls
 
@@ -37,7 +63,7 @@ that value until the next wake. They are not live.
 | `switch` **Defrost**, **Rear window heat** | Staged for the next climate start |
 | `select` **Seats** ×6 | Heat/vent level per seat, staged for the next climate start |
 | `button` **Flash lights**, **Horn and lights**, **Lights off** | Find the car |
-| `button` **Locate vehicle**, **Refresh (wake car)** | On-demand wake reads |
+| `button` **Locate vehicle**, **Refresh (wake car)**, **Read charge schedule** | On-demand reads from the car |
 
 Rear-row seat selects and the horn button ship **disabled** — enable them in the entity
 registry if your car has those seats or you actually want the horn.
@@ -93,9 +119,10 @@ custom_components/kgm_link/
   api.py           # endpoint client, JWT refresh, command bodies, wake/poll loop
   coordinator.py   # cached-poll vs. wake strategy; command dispatch
   entity.py        # shared device/entity base
+  fields.py        # every API field and the entity that shows it
   status.py        # reads the server's door/lock description strings
   config_flow.py   # login UI
-  sensor.py binary_sensor.py device_tracker.py button.py
+  sensor.py binary_sensor.py device_tracker.py button.py image.py
   lock.py switch.py climate.py number.py select.py
 ```
 
@@ -111,7 +138,8 @@ pytest tests            # or: python3 tests/run.py
 ```
 
 They run without Home Assistant installed — the request bodies and status parsing are
-pure Python, and the suite checks them against the schemas in `research/PROTOCOL.md` §7.
+pure Python, and the suite checks them against the schemas in `research/PROTOCOL.md` §7
+and the response fields in `tests/payloads.py`.
 
 ## Contributing
 

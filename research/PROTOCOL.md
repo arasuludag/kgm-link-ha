@@ -76,7 +76,7 @@ Login / account:
 - `POST /Customer/V1/VehiclesFixDetail` — static vehicle detail (largish)
 - `POST /Customer/V1/VehicleRemoteGroup`
 - `POST /Customer/V1/NoticesForApp`
-- `POST /Customer/V1/GetImageContents` — vehicle render PNG (huge; skip in HA)
+- `POST /Customer/V1/GetImageContents` — vehicle render PNG (see §6.1)
 - `POST /DigitalKey/V1/VehicleDetails`
 - `POST /Common/V1/BannerImages`
 
@@ -192,6 +192,40 @@ Location = same two-step shape:
 
 Notes: only ONE remote command runs at a time ("previous command has not ended yet"); space
 Cmd calls out. The PIN is the remote-control PIN with a lockout (`failCount`/`maxRetryCount`).
+
+### 6.1 Complete field lists (live, 2026-12-22)
+
+`tests/payloads.py` holds every response with its exact field names and made-up values;
+`custom_components/kgm_link/fields.py` says what each one is taken to mean. New there:
+
+- **`cagg`** — charge plug: `1` = "AC Plug Connected" (`caggDesc`). In the FREE read too.
+- **`avgRof`** — the car's own average consumption, whole numbers, unit in `avgFuelEff`
+  ("kWh/100km"). Inferred: it matched battery % / range.
+- **`grssTrvgDist` / `grssAvgSpd`** — last trip: distance and average speed. Matched the
+  odometer across one real trip.
+- **`muasTmptMinVal` / `muasTmptMaxVal`** — the HVAC bounds on the wire. `hvactempMin` /
+  `hvactempMax` (§7.4) are only the Swift property names and never appear.
+- **`psstDoorStatDesc`** is a bare label ("Passenger Door Lock Status"), not a state. Lock,
+  open and lamp codes: `0` = locked / closed / off. No other value has been seen.
+- **`rctlStatCode`** `3` = "Success".
+
+`/Customer/V1/VehicleRemoteGroup` `{vehlId}` -> `{dstnFclt: [1..6]}` — supported
+`RemoteFeature`s (§7.4).
+
+`/Customer/V1/GetRemoteServicesHistoryCount` `{vehlId}` -> `{unreadCount}` — answers
+**HTTP 400** with a valid body and no `returnCode`.
+
+`/Customer/V1/GetImageContents` `{imageId}` -> `{image: <base64 PNG>, imgSz, ...}` —
+`imageId` is `vehlImgId` from `vehicleImgs`. About 0.5 MB each. `imgUseType` 1 = the car at
+an angle, 5 = from above; `imgtype` 1 and 2 were byte-identical.
+
+`/Customer/V1/QueryScheduleChargeCmd` `{vehlId, pin}` -> `rctlMnId`, then
+`/Customer/V1/QueryOverwriteScheduleChargeResult` `{rctlMnId, vehlId}` ->
+`{scdlType, strtTimCity, strtTimMinu, fnhTimCity, fnhTimMinu, days, isSuccess, retryFlag}`.
+With no schedule set: `scdlType` 1 and the rest null.
+
+`/DigitalKey/V1/VehicleDetails` repeats the vehicle's `dgtlKey` and adds the names of the
+people the key is shared with, so the integration does not read it.
 
 ---
 

@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import KgmLinkConfigEntry
-from .const import F_LAT, F_LON
+from .const import F_LAT, F_LOC_VALID, F_LON
 from .coordinator import KgmLinkCoordinator
 from .entity import KgmLinkEntity
 
@@ -42,3 +42,11 @@ class KgmLinkTracker(KgmLinkEntity, TrackerEntity):
     @property
     def longitude(self) -> float | None:
         return self._loc().get(F_LON)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """What the API says about the fix, under its own names."""
+        loc = self._loc()
+        if not loc:
+            return None
+        return {key: loc.get(key) for key in (F_LOC_VALID, "rctlStatCode", "rctlStatCodeDesc")}

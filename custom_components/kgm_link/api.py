@@ -8,6 +8,7 @@ plaintext JSON. Fresh EV status / location come via a two-step command flow:
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 from dataclasses import dataclass, field
 from typing import Any
@@ -25,11 +26,16 @@ from .const import (
     EP_CHARGE_STOP,
     EP_ENGINE_START_EV,
     EP_ENGINE_STOP_EV,
+    EP_HISTORY_COUNT,
     EP_HVAC_STOP,
+    EP_IMAGE,
     EP_LAMP_HORN_OFF,
     EP_LAMP_HORN_ON,
     EP_LOGIN,
     EP_REMOTE_DOOR,
+    EP_REMOTE_GROUP,
+    EP_SCHEDULE_CMD,
+    EP_SCHEDULE_RESULT,
     EP_PUBLIC_KEY,
     EP_REFRESH_TOKEN,
     EP_STATUS_CMD_EV,
@@ -91,6 +97,8 @@ class KgmLinkClient:
     # refresh token expires too, and then a fresh login is the only way back.
     email: str | None = None
     password: str | None = field(default=None, repr=False)
+    # The login reply minus its tokens: password and lock flags.
+    account: dict[str, Any] = field(default_factory=dict, repr=False)
     _token: str | None = field(default=None, repr=False)
     _refresh_token: str | None = field(default=None, repr=False)
     _public_key: object | None = field(default=None, repr=False)
@@ -163,6 +171,10 @@ class KgmLinkClient:
             EP_LOGIN, {F_EML: email, F_PASSWORD: password, F_CNNC_SCN: "1"}
         )
         self._store_tokens(data)
+        self.account = {
+            key: value for key, value in data.items()
+            if key not in (F_TOKEN, F_REFRESH_TOKEN)
+        }
         return data
 
     async def async_refresh_token(self) -> None:
@@ -188,6 +200,17 @@ class KgmLinkClient:
         """Cached status (SoC/range/charging) — no PIN, no wake. Safe to poll often."""
         return await self._post(EP_CHANGE_DETAIL, {F_VEHL_ID: vehicle_id})
 
+    async def async_get_remote_features(self, vehicle_id: int) -> dict[str, Any]:
+        return await self._post(EP_REMOTE_GROUP, {F_VEHL_ID: vehicle_id})
+
+    async def async_get_history_count(self, vehicle_id: int) -> dict[str, Any]:
+        return await self._post(EP_HISTORY_COUNT, {F_VEHL_ID: vehicle_id})
+
+    async def async_get_image(self, image_id: int) -> bytes:
+        """One of the car's own pictures (about half a megabyte)."""
+        data = await self._post(EP_IMAGE, {"imageId": image_id})
+        return base64.b64decode(data.get("image") or "")
+
     # --- EV status (wake + poll) -------------------------------------------
     async def async_refresh_status(self, vehicle_id: int) -> dict[str, Any]:
         """Wake the car and poll until fresh telemetry lands. Requires the PIN."""
@@ -201,6 +224,13 @@ class KgmLinkClient:
             EP_LOCATION_CMD, EP_LOCATION_RESULT,
             {F_VEHL_ID: vehicle_id, "pin": self._require_pin(),
              "userLatitude": 0, "userLongitude": 0}, vehicle_id,
+        )
+
+    async def async_read_charge_schedule(self, vehicle_id: int) -> dict[str, Any]:
+        """Ask the car for its charge schedule. Requires the PIN; changes nothing."""
+        return await self._cmd_then_poll(
+            EP_SCHEDULE_CMD, EP_SCHEDULE_RESULT,
+            {F_VEHL_ID: vehicle_id, "pin": self._require_pin()}, vehicle_id,
         )
 
     def _require_pin(self) -> str:

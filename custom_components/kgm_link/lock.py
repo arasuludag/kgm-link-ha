@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import KgmLinkConfigEntry
+from .const import F_DOOR_LOCK_STATES
 from .coordinator import KgmLinkCoordinator
 from .entity import KgmLinkEntity
 from .status import is_locked
@@ -55,6 +56,10 @@ class KgmLinkLock(KgmLinkEntity, LockEntity):
             lambda: self.coordinator.client.async_set_door_lock(
                 self.coordinator.vehicle_id, lock
             ),
-            optimistic={f"{LOCK_FIELD}Desc": "Locked" if lock else "Unlocked"},
+            # One command for every door, so all three readings follow it.
+            optimistic={
+                f"{field}Desc": "Locked" if lock else "Unlocked"
+                for field in F_DOOR_LOCK_STATES
+            },
             persist=True,
         )

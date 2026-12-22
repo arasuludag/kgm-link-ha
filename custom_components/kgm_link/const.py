@@ -23,6 +23,11 @@ EP_VEHICLE_FIX_DETAIL = "/Customer/V1/VehiclesFixDetail"    # static detail {veh
 EP_CHANGE_DETAIL = "/Customer/V1/VehiclesChangeDetail"      # CACHED status {vehlId} — no PIN, no wake
 EP_STATUS_CMD_EV = "/Customer/V1/VehicleStatusCheckCmdEv"   # wake {vehlId, pin} -> rctlMnId
 EP_STATUS_RESULT_EV = "/Customer/V1/VehicleStatusCheckResultEv"  # poll {rctlMnId, vehlId}
+EP_REMOTE_GROUP = "/Customer/V1/VehicleRemoteGroup"         # supported remote features {vehlId}
+EP_HISTORY_COUNT = "/Customer/V1/GetRemoteServicesHistoryCount"  # {vehlId}; answers HTTP 400 with data
+EP_IMAGE = "/Customer/V1/GetImageContents"                  # {imageId} -> base64 PNG
+EP_SCHEDULE_CMD = "/Customer/V1/QueryScheduleChargeCmd"     # {vehlId, pin} -> rctlMnId
+EP_SCHEDULE_RESULT = "/Customer/V1/QueryOverwriteScheduleChargeResult"  # poll {rctlMnId, vehlId}
 EP_LOCATION_CMD = "/Customer/V1/LocationFinderCmd"          # {vehlId, pin, userLat/Lng} -> rctlMnId
 EP_LOCATION_RESULT = "/Customer/V1/LocationFinderResult"    # poll {rctlMnId, vehlId}
 
@@ -60,6 +65,7 @@ F_RANGE_WAKE = "evTrvgDist"
 F_KEY_STAT = "keyStat"
 F_DOOR_DRV = "drvtDoorStat"
 F_RETRY_FLAG = "retryFlag"
+F_IMAGES = "vehicleImgs"
 # location (LocationFinderResult) — needs a wake
 F_LAT = "pcktGpsLae"
 F_LON = "pcktGpsLoe"
@@ -75,6 +81,8 @@ CHARGING_ACTIVE = {1}  # int values that mean "actively charging"
 # on open: no PIN, no wake, no 12 V cost — so it can run often. The CmdEv wake
 # (fresh door states) and LocationFinder (map) are on-demand only.
 DEFAULT_SCAN_INTERVAL = timedelta(minutes=15)
+# Vehicle detail, account link, supported features: these barely ever change.
+DETAIL_INTERVAL = timedelta(hours=6)
 RESULT_POLL_INTERVAL_S = 4
 RESULT_POLL_TIMEOUT_S = 60
 
@@ -137,8 +145,9 @@ F_OPEN_STATES: dict[str, str] = {        # physically open / closed
 F_HEADLAMP = "hdeLampStat"
 
 # --- Per-vehicle HVAC bounds (from the vehicle detail payload) ---------------
-F_HVAC_TEMP_MIN = "hvactempMin"
-F_HVAC_TEMP_MAX = "hvactempMax"
+# hvactempMin/Max are the Swift property names; these are the keys on the wire.
+F_HVAC_TEMP_MIN = "muasTmptMinVal"
+F_HVAC_TEMP_MAX = "muasTmptMaxVal"
 DEFAULT_HVAC_TEMP_MIN = 16.0
 DEFAULT_HVAC_TEMP_MAX = 32.0
 DEFAULT_HVAC_TEMP = 22.0

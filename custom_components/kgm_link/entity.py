@@ -11,6 +11,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import KgmLinkCoordinator
+from .fields import Field, read, read_attributes
 
 
 class KgmLinkEntity(CoordinatorEntity[KgmLinkCoordinator]):
@@ -42,6 +43,27 @@ class KgmLinkDescribedEntity(KgmLinkEntity):
     ) -> None:
         super().__init__(coordinator, description.key)
         self.entity_description = description
+
+
+class KgmLinkFieldEntity(KgmLinkEntity):
+    """An entity that shows one API field from the `fields` table."""
+
+    def __init__(self, coordinator: KgmLinkCoordinator, field: Field) -> None:
+        super().__init__(coordinator, field.key)
+        self.field = field
+        self._attr_translation_key = field.key
+        if field.diagnostic:
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        if field.optional:
+            self._attr_entity_registry_enabled_default = self.value not in (None, "none")
+
+    @property
+    def value(self) -> Any:
+        return read(self.field, self.coordinator.source(self.field.source))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        return read_attributes(self.field, self.coordinator.source(self.field.source))
 
 
 class KgmLinkSettingEntity(KgmLinkEntity, RestoreEntity):

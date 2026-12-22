@@ -14,7 +14,12 @@ from homeassistant.components.sensor import (
 )
 from datetime import datetime
 
-from homeassistant.const import PERCENTAGE, UnitOfLength, UnitOfTime
+from homeassistant.const import (
+    PERCENTAGE,
+    UnitOfEnergyDistance,
+    UnitOfLength,
+    UnitOfTime,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -33,7 +38,9 @@ from .const import (
     F_SOC,
     F_UPDATED,
 )
-from .entity import KgmLinkDescribedEntity
+from .coordinator import KgmLinkCoordinator
+from .entity import KgmLinkDescribedEntity, KgmLinkFieldEntity
+from .fields import DETAIL, SENSOR_FIELDS, Field
 
 
 def _parse_dt(value: Any) -> datetime | None:
@@ -126,9 +133,10 @@ async def async_setup_entry(
     entry: KgmLinkConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    entities: list[KgmLinkSensor] = []
+    entities: list[SensorEntity] = []
     for coordinator in entry.runtime_data:
         entities.extend(KgmLinkSensor(coordinator, desc) for desc in SENSORS)
+        entities.extend(KgmLinkFieldSensor(coordinator, field) for field in SENSOR_FIELDS)
     async_add_entities(entities)
 
 
@@ -138,3 +146,31 @@ class KgmLinkSensor(KgmLinkDescribedEntity, SensorEntity):
     @property
     def native_value(self) -> Any:
         return self.entity_description.value_fn(self.status)
+
+
+class KgmLinkFieldSensor(KgmLinkFieldEntity, SensorEntity):
+    def __init__(self, coordinator: KgmLinkCoordinator, field: Field) -> None:
+        super().__init__(coordinator, field)
+        self._attr_native_unit_of_measurement = field.unit
+        if field.kind == "timestamp":
+            self._attr_device_class = SensorDeviceClass.TIMESTAMP
+        elif field.kind == "enum":
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = [*(field.choices or {}).values(), "unknown"]
+        elif field.device_class:
+            self._attr_device_class = SensorDeviceClass(field.device_class)
+        if field.measurement:
+            self._attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        if self.device_class == SensorDeviceClass.ENERGY_DISTANCE:
+            # The car says which unit its average is in.
+            unit = self.coordinator.source(DETAIL).get("avgFuelEff")
+            if unit in set(UnitOfEnergyDistance):
+                return unit
+        return self._attr_native_unit_of_measurement
+
+    @property
+    def native_value(self) -> Any:
+        return _parse_dt(self.value) if self.field.kind == "timestamp" else self.value

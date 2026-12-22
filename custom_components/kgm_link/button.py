@@ -31,6 +31,11 @@ BUTTONS: tuple[KgmButton, ...] = (
         translation_key="refresh",
         press_fn=lambda c: c.async_wake_refresh(),
     ),
+    KgmButton(
+        key="read_schedule",
+        translation_key="read_schedule",
+        press_fn=lambda c: c.async_read_schedule(),
+    ),
     # Find-my-car: flashing the lights is the harmless one, so it is the default;
     # the horn is separate because it is not something to press by accident.
     KgmButton(

@@ -28,3 +28,11 @@ def test_unknown_rather_than_guessed():
     assert status.is_locked({"drvtDoorStatDesc": ""}, "drvtDoorStat") is None
     assert status.is_locked({"drvtDoorStat": 1}, "drvtDoorStat") is None
     assert status.is_open({"hoodOpndStatDesc": "N/A"}, "hoodOpndStat") is None
+
+
+def test_passenger_door_text_is_only_a_label():
+    """The server sends "Passenger Door Lock Status" where the others say "Locked"."""
+    label = {"psstDoorStatDesc": "Passenger Door Lock Status"}
+    assert status.is_locked({**label, "psstDoorStat": 0}, "psstDoorStat") is True
+    # Only code 0 has been seen, so any other stays unknown.
+    assert status.is_locked({**label, "psstDoorStat": 1}, "psstDoorStat") is None

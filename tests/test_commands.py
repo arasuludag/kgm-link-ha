@@ -276,3 +276,25 @@ def test_bad_credentials_still_surface():
     client._refresh_token = "stale"
     with pytest.raises(api.KgmLinkAuthError):
         asyncio.run(client.async_read_cached(42))
+
+
+def test_new_reads():
+    path, body = send(lambda c: c.async_get_remote_features(42))
+    assert (path, body) == ("/Customer/V1/VehicleRemoteGroup", {"vehlId": 42})
+    path, body = send(lambda c: c.async_get_history_count(42))
+    assert (path, body) == ("/Customer/V1/GetRemoteServicesHistoryCount", {"vehlId": 42})
+    path, body = send(lambda c: c.async_get_image(10), response={"image": "aGk="})
+    assert (path, body) == ("/Customer/V1/GetImageContents", {"imageId": 10})
+
+
+def test_reading_the_schedule_uses_the_query_not_the_overwrite():
+    path, body = send(
+        lambda c: _ignore_missing_result(c.async_read_charge_schedule(42)), response={}
+    )
+    assert path == "/Customer/V1/QueryScheduleChargeCmd"
+    assert body == {"vehlId": 42, "pin": "1234"}
+
+
+async def _ignore_missing_result(coro):
+    with pytest.raises(api.KgmLinkApiError):
+        await coro

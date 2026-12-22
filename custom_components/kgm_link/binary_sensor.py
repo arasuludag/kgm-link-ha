@@ -22,13 +22,17 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import KgmLinkConfigEntry
 from .const import CHARGING_ACTIVE, F_CHARGING_STAT, F_HEADLAMP
-from .entity import KgmLinkDescribedEntity
-from .status import is_open
+from .coordinator import KgmLinkCoordinator
+from .entity import KgmLinkDescribedEntity, KgmLinkFieldEntity
+from .fields import BINARY_FIELDS, Field
+from .status import is_locked, is_open
 
 
 @dataclass(frozen=True, kw_only=True)
 class KgmBinary(BinarySensorEntityDescription):
     value_fn: Callable[[dict[str, Any]], bool | None]
+    # The wake field behind it; its code and the server's text become attributes.
+    stat_field: str | None = None
 
 
 def _opening(key: str, field: str, device_class: BinarySensorDeviceClass) -> KgmBinary:
@@ -37,6 +41,23 @@ def _opening(key: str, field: str, device_class: BinarySensorDeviceClass) -> Kgm
         translation_key=key,
         device_class=device_class,
         value_fn=lambda s, f=field: is_open(s, f),
+        stat_field=field,
+    )
+
+
+def _unlocked(key: str, field: str) -> KgmBinary:
+    """HA's lock class is "on" when unlocked."""
+
+    def value(status: dict[str, Any]) -> bool | None:
+        locked = is_locked(status, field)
+        return None if locked is None else not locked
+
+    return KgmBinary(
+        key=key,
+        translation_key=key,
+        device_class=BinarySensorDeviceClass.LOCK,
+        value_fn=value,
+        stat_field=field,
     )
 
 
@@ -49,6 +70,9 @@ BINARY_SENSORS: tuple[KgmBinary, ...] = (
         if s.get(F_CHARGING_STAT) is not None
         else None,
     ),
+    # The driver's door lock is the lock entity.
+    _unlocked("door_lock_passenger", "psstDoorStat"),
+    _unlocked("door_lock_rear", "rearDoorStat"),
     _opening("door_driver", "drvtDoorOpndStat", BinarySensorDeviceClass.DOOR),
     _opening("door_passenger", "psstDoorOpndStat", BinarySensorDeviceClass.DOOR),
     _opening("door_rear_left", "rearLeftDoorOpndStat", BinarySensorDeviceClass.DOOR),
@@ -61,6 +85,7 @@ BINARY_SENSORS: tuple[KgmBinary, ...] = (
         translation_key="headlamps",
         device_class=BinarySensorDeviceClass.LIGHT,
         value_fn=lambda s: _headlamps_on(s),
+        stat_field=F_HEADLAMP,
     ),
 )
 
@@ -81,9 +106,10 @@ async def async_setup_entry(
     entry: KgmLinkConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    entities: list[KgmLinkBinarySensor] = []
+    entities: list[BinarySensorEntity] = []
     for coordinator in entry.runtime_data:
         entities.extend(KgmLinkBinarySensor(coordinator, desc) for desc in BINARY_SENSORS)
+        entities.extend(KgmLinkFieldBinarySensor(coordinator, field) for field in BINARY_FIELDS)
     async_add_entities(entities)
 
 
@@ -93,3 +119,21 @@ class KgmLinkBinarySensor(KgmLinkDescribedEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         return self.entity_description.value_fn(self.status)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        field = self.entity_description.stat_field
+        if field is None:
+            return None
+        return {"code": self.status.get(field), "description": self.status.get(f"{field}Desc")}
+
+
+class KgmLinkFieldBinarySensor(KgmLinkFieldEntity, BinarySensorEntity):
+    def __init__(self, coordinator: KgmLinkCoordinator, field: Field) -> None:
+        super().__init__(coordinator, field)
+        if field.device_class:
+            self._attr_device_class = BinarySensorDeviceClass(field.device_class)
+
+    @property
+    def is_on(self) -> bool | None:
+        return self.value

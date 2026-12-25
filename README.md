@@ -46,6 +46,9 @@ The API is undocumented, so some meanings are worked out rather than confirmed:
   **Remote control supported** (`dstnYn`) are named after the field name.
 - **Battery residual quantity** (`btrRsqt`) has an unknown unit and did not follow the
   battery % while charging.
+- **Charge cable** and **plug type**: with nothing plugged in, a Torres EVX reports the
+  plug as "Invalid" instead of "none". The charge type decides then, so a model that never reports
+  its plug still shows as connected while it charges.
 - *Code* sensors show the raw value, because nothing says what the codes mean.
 
 Settings → Devices & Services → KGM Link → ⋮ → **Download diagnostics** gives the raw

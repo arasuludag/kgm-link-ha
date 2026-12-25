@@ -198,7 +198,13 @@ Cmd calls out. The PIN is the remote-control PIN with a lockout (`failCount`/`ma
 `tests/payloads.py` holds every response with its exact field names and made-up values;
 `custom_components/kgm_link/fields.py` says what each one is taken to mean. New there:
 
-- **`cagg`** — charge plug: `1` = "AC Plug Connected" (`caggDesc`). In the FREE read too.
+- **`cagg`** — charge plug: `1` = "AC Plug Connected", `15` = "Invalid" (`caggDesc`). In the
+  FREE read too. `15` is what an unplugged car sends: it appeared when the cable came out
+  and stayed while driving; `0` has not been seen. It stays `1` when
+  charging has finished but the cable is still in. Seen on one Torres EVX, so on `15` the
+  integration goes by `btcgType` rather than assuming "unplugged" for every model.
+- **`btcgType`** — charge type: `0` = "StandBy", `1` = "Normal(AC)Charging Mode"
+  (`btcgTypeDesc`). Back to `0` as soon as charging ends, plugged in or not.
 - **`avgRof`** — the car's own average consumption, whole numbers, unit in `avgFuelEff`
   ("kWh/100km"). Inferred: it matched battery % / range.
 - **`grssTrvgDist` / `grssAvgSpd`** — last trip: distance and average speed. Matched the

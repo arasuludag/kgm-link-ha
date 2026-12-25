@@ -87,6 +87,27 @@ def test_values():
     assert shown("smart_key", None) is None
 
 
+def test_an_invalid_plug_code_falls_back_to_the_charge_type():
+    unplugged = {"cagg": 15, "btcgType": 0}
+    assert shown("plug_type", unplugged) == "none"
+    assert shown("charge_cable", unplugged) is False
+    # A car that never sends a valid plug code must still read as plugged in while charging.
+    for code, name in ((1, "ac"), (2, "dc")):
+        assert shown("plug_type", {"cagg": 15, "btcgType": code}) == name
+        assert shown("charge_cable", {"cagg": 15, "btcgType": code}) is True
+    # Nothing to fall back to: say so instead of guessing.
+    for charge_type in ({}, {"btcgType": None}):
+        assert shown("plug_type", {"cagg": 15, **charge_type}) is None
+        assert shown("charge_cable", {"cagg": 15, **charge_type}) is None
+    assert shown("charge_cable", {"cagg": 15, "btcgType": 15}) is None
+
+
+def test_a_valid_plug_code_wins_over_the_charge_type():
+    """Plugged in but finished charging: the charge type is already back to standby."""
+    assert shown("plug_type", {"cagg": 1, "btcgType": 0}) == "ac"
+    assert shown("charge_cable", {"cagg": 1, "btcgType": 0}) is True
+
+
 def test_zero_is_a_value_not_a_gap():
     assert shown("last_trip_distance", {"grssTrvgDist": 0}) == 0
     assert shown("digital_key_code", payloads.VEHICLE) == 0

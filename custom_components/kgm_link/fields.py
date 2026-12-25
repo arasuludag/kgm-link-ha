@@ -28,6 +28,9 @@ ACCOUNT = "account"      # Login, without the tokens
 # ChargingGunType: 1 is confirmed by the server's own text ("AC Plug Connected"), the
 # others follow the enum's declaration order in the app.
 PLUG_TYPES = {0: "none", 1: "ac", 2: "dc"}
+# "Invalid" in the server's own text. A Torres EVX sends it as the plug code whenever
+# nothing is plugged in; other models are unknown, hence Field.fallback.
+INVALID = 15
 # SeatOption, by declaration order; matches a car with heated and ventilated front seats
 # (3) and a heated second row (1).
 SEAT_OPTIONS = {0: "none", 1: "heater", 2: "ventilation", 3: "heater_and_ventilation"}
@@ -54,6 +57,7 @@ class Field:
     optional: bool = False
     choices: dict[Any, Any] | None = None   # raw value -> state
     minute_field: str | None = None         # second half of a "clock"
+    fallback: str | None = None             # read this instead when the value is INVALID
     attributes: tuple[str, ...] = ()        # companion fields, under their API names
 
 
@@ -78,7 +82,7 @@ SENSOR_FIELDS: tuple[Field, ...] = (
     Field(key="charge_type", source=STATUS, field="btcgType", kind="enum",
           choices=PLUG_TYPES, diagnostic=False),
     Field(key="plug_type", source=STATUS, field="cagg", kind="enum",
-          choices=PLUG_TYPES, diagnostic=False),
+          choices=PLUG_TYPES, fallback="btcgType", diagnostic=False),
     # Unit unknown: it did not follow the battery % while charging.
     Field(key="battery_residual_quantity", source=STATUS, field="btrRsqt", kind="number",
           measurement=True),
@@ -149,7 +153,8 @@ SENSOR_FIELDS: tuple[Field, ...] = (
 
 BINARY_FIELDS: tuple[Field, ...] = (
     Field(key="charge_cable", source=STATUS, field="cagg", kind="flag",
-          device_class="plug", diagnostic=False, choices={0: False, 1: True, 2: True}),
+          device_class="plug", diagnostic=False, choices={0: False, 1: True, 2: True},
+          fallback="btcgType"),
     Field(key="range_valid", source=STATUS, field="isValDTEDisplay", kind="flag"),
     Field(key="location_consent", source=STATUS, field="locAgrmYn", kind="flag"),
     Field(key="smart_key", source=DETAIL, field="smrtKeyYn", kind="flag"),
@@ -237,6 +242,8 @@ def _flag(raw: Any) -> bool | None:
 def read(field: Field, payload: dict[str, Any] | None) -> Any:
     """The entity state for `field`. Timestamps come back as the raw string."""
     raw = lookup(payload, field.field)
+    if raw == INVALID and field.fallback:
+        raw = lookup(payload, field.fallback)
     if raw is None or raw == "":
         return None
     if field.kind == "enum":
